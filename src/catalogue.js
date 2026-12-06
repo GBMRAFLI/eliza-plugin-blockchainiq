@@ -64,7 +64,7 @@ export async function getCatalogue({ baseUrl = DEFAULT_BASE_URL, fetchImpl = fet
   if (hit && now() - hit.at < ttlMs) return hit.value;
   let res;
   try {
-    res = await fetchImpl(baseUrl, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(timeoutMs) });
+    res = await fetchImpl(baseUrl, { headers: { accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(timeoutMs) });
   } catch (e) { throw new CatalogueError(`${e?.name === "TimeoutError" ? `no answer within ${timeoutMs} ms` : e?.message ?? e}`); }
   if (!res.ok) throw new CatalogueError(`HTTP ${res.status}`);
   let json;

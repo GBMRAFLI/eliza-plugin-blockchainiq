@@ -1,7 +1,7 @@
 import test from "node:test"; import assert from "node:assert";
 import { AgentRuntime, createMessageMemory, stringToUuid } from "@elizaos/core";
 import { generatePrivateKey } from "viem/accounts";
-import { startMock } from "./mock.js";
+import { startMock, oracleAccount } from "./mock.js";
 import plugin from "../src/index.js";
 
 test("real ElizaOS AgentRuntime: register plugin, run both actions against mock with real x402 signature", async () => {
@@ -9,7 +9,7 @@ test("real ElizaOS AgentRuntime: register plugin, run both actions against mock 
   try {
     const runtime = new AgentRuntime({
       character: { name: "Analyst", bio: ["test"], plugins: [],
-        settings: { secrets: { BIQ_PRIVATE_KEY: generatePrivateKey(), BIQ_BASE_URL: m.base } } },
+        settings: { secrets: { BIQ_PRIVATE_KEY: generatePrivateKey(), BIQ_BASE_URL: m.base, BIQ_ORACLE_SIGNER: oracleAccount.address } } },
     });
     await runtime.registerPlugin(plugin);
     const names = runtime.actions.map((a) => a.name);

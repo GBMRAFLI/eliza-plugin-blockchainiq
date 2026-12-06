@@ -2,9 +2,10 @@ import test from "node:test"; import assert from "node:assert";
 import { startMock, stubPayFetch, requests } from "./mock.js";
 import { getBrief, probe, resolveAccount, resolvePartnerTag, callResource } from "../src/client.js";
 import { clearCatalogueCache } from "../src/catalogue.js";
-import plugin from "../src/index.js";
+import { defaultBudget } from "../src/client.js";
+import { createBlockchainIqPlugin } from "../src/index.js";
 
-test.beforeEach(() => { clearCatalogueCache(); requests.length = 0; });
+test.beforeEach(() => { clearCatalogueCache(); requests.length = 0; defaultBudget.entries = []; });
 
 test("mock: 402 then paid 200 with settlement", async () => {
   const m = await startMock();
@@ -25,8 +26,8 @@ test("plugin action via mock", async () => {
   const m = await startMock();
   try {
     const rt = { getSetting: (k) => ({ BIQ_PRIVATE_KEY: "set" })[k] };
-    const a = plugin.actions[0]; assert.ok(await a.validate(rt));
-    let said; const r = await a.handler(rt, {}, {}, { baseUrl: m.base, payFetch: stubPayFetch }, (x) => { said = x; });
+    const a = createBlockchainIqPlugin({ baseUrl: m.base, payFetch: stubPayFetch }).actions[0]; assert.ok(await a.validate(rt));
+    let said; const r = await a.handler(rt, {}, {}, {}, (x) => { said = x; });
     assert.ok(r.success); assert.match(said.text, /BTC: 1.*0xmocktx/);
   } finally { m.close(); }
 });
@@ -59,7 +60,7 @@ test("partner tag is read from plugin settings (runtime.getSetting)", async () =
   const m = await startMock();
   try {
     const rt = { getSetting: (k) => ({ BIQ_PRIVATE_KEY: "set", BIQ_PARTNER_TAG: "from-settings" })[k] };
-    await plugin.actions[0].handler(rt, {}, {}, { baseUrl: m.base, payFetch: stubPayFetch }, () => {});
+    await createBlockchainIqPlugin({ baseUrl: m.base, payFetch: stubPayFetch }).actions[0].handler(rt, {}, {}, {}, () => {});
     assert.equal(requests.find((r) => r.path.endsWith("/brief")).headers["x-biq-partner"], "from-settings");
   } finally { m.close(); }
 });

@@ -1,6 +1,6 @@
 import http from "node:http";
 import { readFileSync } from "node:fs";
-import { verifyTypedData } from "viem";
+import { verifyTypedData, keccak256, toBytes } from "viem";
 import { privateKeyToAccount, generatePrivateKey } from "viem/accounts";
 import { REPORT_TYPES } from "../src/oracle.js";
 
@@ -8,6 +8,7 @@ const fixture = (n) => JSON.parse(readFileSync(new URL(`./fixtures/${n}`, import
 export const catalogueFixture = () => fixture("catalogue.json");
 export const keysFixture = () => fixture("oracle-keys.json");
 export const oracleAccount = privateKeyToAccount(generatePrivateKey()); // throwaway, per test run
+export const PAY_TO = catalogueFixture().paymentRails.find((r) => r.network === "eip155:8453").payTo; // what the catalogue says to pay
 export const seen = [];
 export const requests = []; // { path, headers } for every request the mock receives
 
@@ -41,7 +42,7 @@ export function startMock(port = 0, { catalogue = catalogueFixture(), catalogueS
     if (!id) { r.writeHead(404); return r.end(); }
     const req402 = { x402Version: 2, error: "Payment required", resource: { url: `mock${p}` },
       accepts: [{ scheme: "exact", network: "eip155:8453", amount: String(price(id)), asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-        payTo: "0x0000000000000000000000000000000000000001", maxTimeoutSeconds: 300, extra: { name: "USD Coin", version: "2" } }] };
+        payTo: PAY_TO, maxTimeoutSeconds: 300, extra: { name: "USD Coin", version: "2" } }] };
     const raw = q.headers["payment-signature"] || q.headers["x-payment"];
     if (!raw) return json({}, 402, { "payment-required": b64(req402) });
     let verified = false, payer = "0xmockpayer";
@@ -61,8 +62,9 @@ export function startMock(port = 0, { catalogue = catalogueFixture(), catalogueS
     const hdr = { "payment-response": b64({ ...settle, payer, verified }) };
     if (id === "oracle-price") {
       const symbol = decodeURIComponent(p.split("/").pop());
-      const { report, signature } = await signReport(oracleAccount, verifier);
-      return json({ data: { feed: `BIQ_PRICE_BASE:${symbol}/USD`, symbol, priceUsd: "61970.908395", network: "base", chainId: 8453, verifier,
+      const feed = `BIQ_PRICE_BASE:${symbol}/USD`;
+      const { report, signature } = await signReport(oracleAccount, verifier, { feedId: keccak256(toBytes(feed)) });
+      return json({ data: { feed, symbol, priceUsd: "61970.908395", network: "base", chainId: 8453, verifier,
         signer: oracleAccount.address, report, signature } }, 200, hdr);
     }
     json({ data: { assets: [{ symbol: "BTC", price: 1 }], events: [], riskFlags: [] } }, 200, hdr);
