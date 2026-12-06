@@ -9,17 +9,18 @@ test("real ElizaOS AgentRuntime: register plugin, run both actions against mock 
   try {
     const runtime = new AgentRuntime({
       character: { name: "Analyst", bio: ["test"], plugins: [],
-        settings: { secrets: { BIQ_PRIVATE_KEY: generatePrivateKey(), BIQ_BASE_URL: m.url } } },
+        settings: { secrets: { BIQ_PRIVATE_KEY: generatePrivateKey(), BIQ_BASE_URL: m.base } } },
     });
     await runtime.registerPlugin(plugin);
     const names = runtime.actions.map((a) => a.name);
-    assert.ok(names.includes("BLOCKCHAINIQ_BRIEF") && names.includes("BLOCKCHAINIQ_EVENT_RISK"));
+    for (const n of ["BLOCKCHAINIQ_BRIEF", "BLOCKCHAINIQ_EVENT_RISK", "BLOCKCHAINIQ_SIGNED_PRICE", "BLOCKCHAINIQ_VERIFY_REPORT"]) assert.ok(names.includes(n), n);
     const msg = createMessageMemory({ entityId: stringToUuid("u"), agentId: runtime.agentId, roomId: stringToUuid("r"), content: { text: "brief?" } });
-    for (const name of ["BLOCKCHAINIQ_BRIEF", "BLOCKCHAINIQ_EVENT_RISK"]) {
+    for (const name of ["BLOCKCHAINIQ_BRIEF", "BLOCKCHAINIQ_EVENT_RISK", "BLOCKCHAINIQ_SIGNED_PRICE"]) {
       const a = runtime.actions.find((x) => x.name === name);
       assert.ok(await a.validate(runtime, msg));
-      let said; const r = await a.handler(runtime, msg, undefined, {}, (x) => { said = x; return []; });
+      let said; const r = await a.handler(runtime, msg, undefined, { symbol: "cbBTC" }, (x) => { said = x; return []; });
       assert.ok(r.success, name); assert.equal(said.content.settlement.verified, true, name);
+      if (name === "BLOCKCHAINIQ_SIGNED_PRICE") assert.equal(said.content.verification.valid, true);
     }
   } finally { m.close(); }
 });

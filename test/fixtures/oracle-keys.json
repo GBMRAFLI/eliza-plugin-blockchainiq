@@ -1,0 +1,33 @@
+{
+ "source": "Blockchain IQ",
+ "disclaimer": "Market data and analysis, not investment advice.",
+ "terms": "https://www.blockchainiq.co/terms",
+ "data": {
+  "scheme": "biq-oracle-hybrid-v1",
+  "network": "base",
+  "chainId": 8453,
+  "verifier": "0x1ab62916a7978d7d700930bc9176533ce16bd330",
+  "ecdsa": {
+   "alg": "ECDSA secp256k1 (EIP-712)",
+   "signer": "0x92AACe6225d11efCa7eCc47e247C588C8B4Ef681"
+  },
+  "postQuantum": {
+   "scheme": "biq-oracle-hybrid-v1",
+   "keys": [
+    {
+     "alg": "ML-DSA-65",
+     "keyId": "94a794cbfd6fe84ba08968de96f142c2",
+     "publicKey": "IVFTXzKtvUwUy1OETo/1V6G/9FwV/afi8PZE7X2G0BM3..."
+    },
+    {
+     "alg": "SLH-DSA-SHA2-128f",
+     "keyId": "9092bd7b14f0707ff3fd597a722a4850",
+     "publicKey": "UeVX9vs9zdhlrG3XkjWQxCSxACGsUDxyI1kSTKsnVQU=..."
+    }
+   ],
+   "reportContext": "BIQ Oracle report v1",
+   "logContext": "BIQ Oracle daily log v1"
+  },
+  "howToVerify": "A report is valid when the ECDSA signature verifies against BIQVerifier (on-chain or by recovering `ecdsa.signer` from the EIP-712 digest) AND, for post-quantum assurance, both ML-DSA-65 and SLH-DSA-SHA2-128f signatures verify over the same 32-byte digest with context `reportContext` (FIPS 204 / FIPS 205; for example with @noble/post-quantum). A daily log root is SHA-256 over that UTC day's report digests, sorted and concatenated, signed the same way with context `logContext`."
+ }
+}
